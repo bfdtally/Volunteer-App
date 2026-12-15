@@ -27,6 +27,7 @@ import {
   type OpportunityType,
 } from "../lib/domain";
 import { useWorkspace } from "./Workspace";
+import { StaffAccessForm } from "./EventStaffWorkspace";
 
 type EventRow = {
   id: string;
@@ -41,6 +42,7 @@ type EventRow = {
   location: string;
   capacity: number | null;
   status: string;
+  visibility: string;
   participant_registration_enabled: boolean;
   registrations?: { count: number }[];
 };
@@ -50,6 +52,7 @@ type EventOccurrence = {
   ends_at: string;
   location: string | null;
   status: string;
+  instructions?: string | null;
 };
 const pretty = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString(undefined, {
@@ -227,11 +230,21 @@ export function LiveDashboard() {
   );
 }
 export function LiveEvents() {
-  const { organization } = useWorkspace();
+  const { organization, role } = useWorkspace();
   const nav = useNavigate();
   const [rows, setRows] = useState<EventRow[]>([]),
     [loading, setLoading] = useState(true),
     [q, setQ] = useState("");
+  const [preparingStemDay, setPreparingStemDay] = useState(false);
+  const [stemDayError, setStemDayError] = useState("");
+  async function prepareStemDay() {
+    setPreparingStemDay(true);
+    setStemDayError("");
+    const result = await supabase!.rpc("prepare_stem_day_2027", { org_key: organization.id });
+    setPreparingStemDay(false);
+    if (result.error) setStemDayError(result.error.message);
+    else nav(`/app/events/${result.data}`);
+  }
   useEffect(() => {
     supabase!
       .from("events")
@@ -261,6 +274,12 @@ export function LiveEvents() {
         </Link>
       </div>
       <div className="toolbar">
+        {(role === "owner" || role === "administrator") && (
+          <button className="button" disabled={preparingStemDay} onClick={() => void prepareStemDay()}>
+            {preparingStemDay ? "Preparing draft…" : "Open STEM Day 2027 setup"}
+          </button>
+        )}
+        {stemDayError && <p className="error" role="alert">{stemDayError}</p>}
         <label className="search">
           <Search />
           <input
@@ -341,13 +360,13 @@ export function LiveEvents() {
                     <Link className="button" to={`/app/events/${e.id}/edit`}>
                       Edit
                     </Link>{" "}
-                    <Link
+                    {e.visibility !== "private" && <Link
                       aria-label="Open public page"
                       title="Open public page"
                       to={`/event/${e.slug}`}
                     >
                       <ArrowUpRight />
-                    </Link>
+                    </Link>}
                   </td>
                 </tr>
               ))}
@@ -360,7 +379,7 @@ export function LiveEvents() {
 }
 
 export function LiveEventDetail() {
-  const { organization } = useWorkspace();
+  const { organization, role } = useWorkspace();
   const { eventId } = useParams();
   const [event, setEvent] = useState<EventRow | null>(null),
     [days, setDays] = useState<EventOccurrence[]>([]),
@@ -380,7 +399,7 @@ export function LiveEventDetail() {
         .single(),
       supabase!
         .from("event_occurrences")
-        .select("id,starts_at,ends_at,location,status")
+        .select("id,starts_at,ends_at,location,status,instructions")
         .eq("event_id", eventId!)
         .order("starts_at"),
       supabase!
@@ -445,9 +464,9 @@ export function LiveEventDetail() {
           </p>
         </div>
         <div>
-          <Link className="button" to={`/event/${event.slug}`}>
+          {event.visibility !== "private" && <Link className="button" to={`/event/${event.slug}`}>
             Public page <ArrowUpRight />
-          </Link>
+          </Link>}
           <Link className="button event-day-header-action" to={`/app/events/${event.id}/event-day`}>
             <ScanLine /> Event Day Scanning Station
           </Link>
@@ -459,6 +478,7 @@ export function LiveEventDetail() {
           </Link>
         </div>
       </div>
+      {(role === "owner" || role === "administrator") && <StaffAccessForm eventId={event.id} />}
       <div className="metrics compact-metrics">
         <Metric
           label="Registrations"
@@ -533,9 +553,9 @@ export function LiveEventDetail() {
             <div>
               <dt>Public registration</dt>
               <dd>
-                <Link to={`/event/${event.slug}`}>
+                {event.visibility === "private" ? "Private event. Use the event’s designated signup source." : <Link to={`/event/${event.slug}`}>
                   View volunteer page <ArrowUpRight />
-                </Link>
+                </Link>}
               </dd>
             </div>
           </dl>
@@ -557,8 +577,7 @@ export function LiveEventDetail() {
           </div>
           {registrations === 0 && (
             <p className="quiet-note">
-              No one has registered yet. Share the public page when you are
-              ready.
+              {event.visibility === "private" ? "No volunteers are on this event roster yet." : "No one has registered yet. Share the public page when you are ready."}
             </p>
           )}
         </section>
@@ -587,7 +606,7 @@ export function LiveEventDetail() {
                     </span>
                   </span>
                   <div>
-                    <b>Day {index + 1}</b>
+                    <b>{day.instructions || `Day ${index + 1}`}</b>
                     <small>
                       {new Date(day.starts_at).toLocaleDateString(undefined, {
                         weekday: "long",
