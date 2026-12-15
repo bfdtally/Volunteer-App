@@ -27,6 +27,7 @@ import {
   type OpportunityType,
 } from "../lib/domain";
 import { useWorkspace } from "./Workspace";
+import { StemDayWorkspaceNav } from "./StemDayWorkspaces";
 import { StaffAccessForm } from "./EventStaffWorkspace";
 
 type EventRow = {
@@ -478,6 +479,7 @@ export function LiveEventDetail() {
           </Link>
         </div>
       </div>
+      <StemDayWorkspaceNav eventId={event.id} />
       {(role === "owner" || role === "administrator") && <StaffAccessForm eventId={event.id} />}
       <div className="metrics compact-metrics">
         <Metric

@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {Brand,Copyright} from '../components/UI';
+import {ParticipantStation} from './ParticipantModule';
+import {StemDayGuestWorkspace,StemDayQualtricsLink,StemDayWorkspaceNav,stemDayEventId} from './StemDayWorkspaces';
 import {supabase} from '../lib/supabase';
 
 export type StaffEvent = {event_id:string;name:string;role:'lead'|'check_in';event_date:string};
@@ -44,11 +46,15 @@ export function StaffAccessForm({eventId,leadOnly=false}:{eventId:string;leadOnl
 
 export function EventStaffWorkspace({events,onSignOut}:{events:StaffEvent[];onSignOut:()=>void}) {
   const {pathname}=useLocation();
-  const requested=pathname.match(/^\/app\/staff\/([^/]+)\/?$/)?.[1];
+  const [,requested,workspace]=pathname.match(/^\/app\/staff\/([^/]+)(?:\/(volunteers|exhibitors|faculty|students))?\/?$/)??[];
   const event=requested?events.find(item=>item.event_id===requested):events.length===1?events[0]:undefined;
   return <><main className="workspace">
     <div className="page-head"><Brand/><button className="button" onClick={onSignOut}>Log out</button></div>
-    {event?<EventStation key={event.event_id} event={event}/>:<section className="panel">
+    {event?event.event_id===stemDayEventId&&event.role==='lead'&&workspace==='students'
+      ?<ParticipantStation key={event.event_id} eventId={event.event_id} staff/>
+      :event.event_id===stemDayEventId&&event.role==='lead'&&(workspace==='exhibitors'||workspace==='faculty')
+      ?<StemDayGuestWorkspace key={workspace} eventId={event.event_id} workspace={workspace} staff/>
+      :<EventStation key={event.event_id} event={event}/>:<section className="panel">
       <h1>{requested?'Event access unavailable':'Your event assignments'}</h1>
       {requested&&<p>Sign in with the account assigned to this event or contact the event organizer.</p>}
       {events.length>0&&<ul>{events.map(item=><li key={item.event_id}><Link to={`/app/staff/${item.event_id}`}>{item.name}</Link></li>)}</ul>}
@@ -123,7 +129,9 @@ function EventStation({event}:{event:StaffEvent}) {
 
   return <>
     <header className="page-head"><div><h1>{event.name}</h1>
-      <p>{lead?'Event lead':'Check-in staff'} · {new Date(event.event_date+'T12:00:00').toLocaleDateString()}</p></div></header>
+      <p>{lead?'Event lead':'Check-in staff'} · {new Date(event.event_date+'T12:00:00').toLocaleDateString()}</p></div>
+      <StemDayQualtricsLink eventId={event.event_id} workspace="volunteers"/></header>
+    {lead&&<StemDayWorkspaceNav eventId={event.event_id} staff/>}
     {error&&<p role="alert" className="error">{error}</p>}
     <section className="panel">
       <h2>Volunteer scanning station</h2>

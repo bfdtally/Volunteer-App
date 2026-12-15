@@ -4,6 +4,7 @@ import {ArrowLeft,CalendarDays,Check,Clock,Download,LogOut,ScanLine,Search,Usb,U
 import {Empty,Metric,Status} from '../components/UI';
 import {supabase} from '../lib/supabase';
 import {useWorkspace} from './Workspace';
+import {StemDayQualtricsLink,StemDayWorkspaceNav} from './StemDayWorkspaces';
 
 type Volunteer={id:string;first_name:string;last_name:string;email:string;phone:string|null;school_organization:string|null;created_at:string;registrations:{count:number}[]};
 type ReportEvent={id:string;name:string;date:string;registrations:{count:number}[];attendance_sessions:{count:number}[];service_awards:{awarded_minutes:number}[]};
@@ -161,7 +162,8 @@ export function LiveEventMode(){
  if(loading)return <section className="panel">Opening event day…</section>;
  return <>
   <Link className="back dashboard-return" to={`/app/events/${eventId}`}><ArrowLeft/>Back to opportunity</Link>
-  <div className="page-head"><div><span className="eyebrow">EVENT DAY</span><h1>{event?.name||'Opportunity'}</h1><p>Scan volunteer credentials or use the live roster for manual attendance.</p></div><div className={`realtime-badge ${syncStatus}`} role="status"><span/>{syncStatus==='connected'?'All stations synced':syncStatus==='fallback'?'Sync reconnecting · 30-second backup active':'Connecting all stations…'}</div></div>
+  <div className="page-head"><div><span className="eyebrow">EVENT DAY</span><h1>{event?.name||'Opportunity'}</h1><p>Scan volunteer credentials or use the live roster for manual attendance.</p></div><StemDayQualtricsLink eventId={eventId} workspace="volunteers"/><div className={`realtime-badge ${syncStatus}`} role="status"><span/>{syncStatus==='connected'?'All stations synced':syncStatus==='fallback'?'Sync reconnecting · 30-second backup active':'Connecting all stations…'}</div></div>
+  <StemDayWorkspaceNav eventId={eventId}/>
   {error&&<div className="error">{error}</div>}
   <section className={`panel scanner-station ${scannerActive?'active':''}`}>
    <div className="scanner-heading"><div className="scanner-icon"><Usb/></div><div><span className="eyebrow">WIRED USB QR SCANNER</span><h2>{scannerActive?'Scanner station ready':'Connect your scanner'}</h2><p>{scannerActive?'Keep this page open. Scan each volunteer’s QR code from their phone.':'Plug in the scanner, then start the station. No driver or pairing is required.'}</p></div><button type="button" className={scannerActive?'button':'button primary'} onClick={()=>{setScannerActive(value=>!value);setFeedback(null);setScanValue('')}}>{scannerActive?'Stop scanner':'Start USB scanner'}</button></div>

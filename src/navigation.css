@@ -83,3 +83,8 @@
 .participant-public+.copyright{margin-top:0}.participant-settings .choices label{background:white}
 .scanner-station .scanner-input:has(button){position:relative;grid-template-columns:auto 1fr auto}.scanner-station .scanner-input:has(button) input{position:static;opacity:1;height:44px;border:0;box-shadow:none;background:transparent}.scanner-station .scanner-input:has(button) button{position:relative;z-index:2}
 @media(max-width:900px){.participant-register{grid-template-columns:1fr;width:min(92vw,720px);margin:24px auto}.participant-register>section:first-child{padding-top:0}.choices.compact,.credential-grid{grid-template-columns:1fr}.participant-public>header{align-items:flex-start;gap:12px;padding-top:18px;padding-bottom:18px;flex-direction:column}.public-actions,.public-cta-grid{width:100%;flex-direction:column}.public-actions .button,.public-cta-grid .button{width:100%}}
+
+.stem-day-workspaces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.stem-day-workspaces .button{justify-content:center;text-align:center;min-height:50px}
+.stem-day-workspaces .button[aria-current=page]{background:var(--navy);border-color:var(--navy);color:#fff}
+@media(max-width:800px){.stem-day-workspaces{grid-template-columns:repeat(2,minmax(0,1fr))}}
